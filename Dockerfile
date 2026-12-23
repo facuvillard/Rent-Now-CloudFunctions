@@ -19,7 +19,9 @@ FROM eclipse-temurin:21-jre-alpine AS runner
 WORKDIR /app
 
 # Create non-root user
-RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup \
+    && mkdir -p /app/uploads && chown appuser:appgroup /app/uploads
+ENV MEDIA_DIR=/app/uploads
 
 # Copy compiled jar from builder stage
 COPY --from=builder /app/target/rentnow-backend-*.jar app.jar

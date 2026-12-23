@@ -1,0 +1,11 @@
+# Valores solo para desarrollo local. No usar en producción.
+spring:
+  datasource:
+    password: ${DB_PASSWORD:postgres}
+  flyway:
+    locations: classpath:db/migration,classpath:db/dev
+security:
+  jwt:
+    secret: ${JWT_SECRET:ZGV2LW9ubHkta2V5LW5vdC1mb3ItcHJvZHVjdGlvbi0zMi1ieXRlcy1taW4=}
+app:
+  cors-origins: ${CORS_ORIGINS:http://localhost:3000,http://localhost:5174,http://localhost:5173,http://localhost:3001}

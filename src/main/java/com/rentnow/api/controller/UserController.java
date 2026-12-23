@@ -1,49 +1,30 @@
 package com.rentnow.api.controller;
 
-import com.rentnow.api.model.User;
-import com.rentnow.api.repository.UserRepository;
-import org.springframework.http.ResponseEntity;
+import com.rentnow.api.dto.*;
+import com.rentnow.api.model.BookingStatus;
+import com.rentnow.api.security.AuthUser;
+import com.rentnow.api.service.*;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import java.time.LocalDate;
+import java.util.*;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.*;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/users")
-@CrossOrigin(origins = "*")
-public class UserController {
+class UserController {
+    private final UserService users;
 
-    private final UserRepository userRepository;
+    UserController(UserService users) { this.users = users; }
 
-    public UserController(UserRepository userRepository) {
-        this.userRepository = userRepository;
-    }
-
-    @GetMapping
-    public ResponseEntity<List<User>> getAll() {
-        return ResponseEntity.ok(userRepository.findAll());
-    }
-
-    @GetMapping("/{id}")
-    public ResponseEntity<?> getById(@PathVariable UUID id) {
-        return userRepository.findById(id)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
-    }
-
-    @PatchMapping("/{id}/toggle-enable")
-    public ResponseEntity<?> toggleEnable(@PathVariable UUID id) {
-        return userRepository.findById(id).map(user -> {
-            user.setIsEnabled(!Boolean.TRUE.equals(user.getIsEnabled()));
-            userRepository.save(user);
-            return ResponseEntity.ok(user);
-        }).orElse(ResponseEntity.notFound().build());
-    }
-
-    @DeleteMapping("/{id}")
-    public ResponseEntity<?> deleteUser(@PathVariable UUID id) {
-        userRepository.deleteById(id);
-        return ResponseEntity.ok(Map.of("status", "OK", "message", "User deleted successfully"));
-    }
+    @GetMapping List<AuthDtos.UserResponse> all() { return users.all(); }
+    @GetMapping("/{id}") AuthDtos.UserResponse get(@PathVariable UUID id) { return users.get(id); }
+    @PostMapping AuthDtos.UserResponse create(@Valid @RequestBody AuthDtos.AdminUser body) { return users.create(body); }
+    @PutMapping("/{id}") AuthDtos.UserResponse update(@PathVariable UUID id, @Valid @RequestBody AuthDtos.AdminUser body) { return users.update(id, body); }
+    @PatchMapping("/{id}/enabled") AuthDtos.UserResponse enabled(@PathVariable UUID id, @Valid @RequestBody AuthDtos.Enabled body) { return users.setEnabled(id, body.enabled()); }
+    @DeleteMapping("/{id}") @ResponseStatus(HttpStatus.NO_CONTENT) void delete(@PathVariable UUID id) { users.delete(id); }
 }

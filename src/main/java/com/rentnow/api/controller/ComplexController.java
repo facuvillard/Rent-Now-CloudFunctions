@@ -1,79 +1,77 @@
 package com.rentnow.api.controller;
 
-import com.rentnow.api.model.Complex;
-import com.rentnow.api.model.User;
-import com.rentnow.api.service.ComplexService;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
+import com.rentnow.api.dto.*;
+import com.rentnow.api.model.BookingStatus;
+import com.rentnow.api.security.AuthUser;
+import com.rentnow.api.service.*;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import java.time.LocalDate;
+import java.util.*;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.*;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
-@RequestMapping("/api/complexes")
-@CrossOrigin(origins = "*")
-public class ComplexController {
+@RequestMapping("/api")
+class ComplexController {
+    private final VenueService venues;
 
-    private final ComplexService complexService;
+    ComplexController(VenueService venues) { this.venues = venues; }
 
-    public ComplexController(ComplexService complexService) {
-        this.complexService = complexService;
+    @GetMapping("/complexes")
+    List<VenueDtos.ComplexResponse> search(@RequestParam(required = false) String province,
+                                          @RequestParam(required = false) String city,
+                                          @RequestParam(required = false) String spaceType) {
+        return venues.search(province, city, spaceType);
     }
 
-    @GetMapping
-    public ResponseEntity<List<Complex>> getAll(
-            @RequestParam(required = false) String province,
-            @RequestParam(required = false) String city,
-            @RequestParam(required = false) String spaceType
-    ) {
-        if (province != null || city != null || spaceType != null) {
-            return ResponseEntity.ok(complexService.filterComplexes(province, city, spaceType));
-        }
-        return ResponseEntity.ok(complexService.getAllEnabledComplexes());
+    @GetMapping("/complexes/nearby")
+    List<VenueDtos.ComplexResponse> nearby(@RequestParam double lat, @RequestParam double lng,
+                                          @RequestParam(defaultValue = "25000") double radius) {
+        return venues.nearby(lat, lng, radius);
     }
 
-    @GetMapping("/nearby")
-    public ResponseEntity<List<Complex>> getNearby(
-            @RequestParam Double lat,
-            @RequestParam Double lng,
-            @RequestParam(required = false, defaultValue = "25000") Double radius
-    ) {
-        return ResponseEntity.ok(complexService.getNearbyComplexes(lat, lng, radius));
+    @GetMapping("/complexes/my-complexes") List<VenueDtos.ComplexResponse> mine(@AuthenticationPrincipal AuthUser user) { return venues.mine(user); }
+    @GetMapping("/admin/complexes") List<VenueDtos.ComplexResponse> all() { return venues.all(); }
+    @GetMapping("/complexes/{id}") VenueDtos.ComplexResponse get(@PathVariable UUID id, @AuthenticationPrincipal AuthUser user) { return venues.get(id, user); }
+
+    @PostMapping("/complexes")
+    VenueDtos.ComplexResponse create(@Valid @RequestBody VenueDtos.ComplexInput body, @AuthenticationPrincipal AuthUser user) {
+        return venues.create(body, user);
     }
 
-    @GetMapping("/{id}")
-    public ResponseEntity<?> getById(@PathVariable UUID id) {
-        return complexService.getComplexById(id)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    @PatchMapping("/complexes/{id}")
+    VenueDtos.ComplexResponse update(@PathVariable UUID id, @Valid @RequestBody VenueDtos.ComplexInput body,
+                                    @AuthenticationPrincipal AuthUser user) {
+        return venues.update(id, body, user);
     }
 
-    @GetMapping("/my-complexes")
-    public ResponseEntity<?> getMyComplexes(Authentication authentication) {
-        if (authentication == null || !(authentication.getPrincipal() instanceof User user)) {
-            return ResponseEntity.status(401).body(Map.of("message", "Unauthorized"));
-        }
-        return ResponseEntity.ok(complexService.getComplexesByOwner(user.getId()));
+    @PatchMapping("/complexes/{id}/enabled")
+    VenueDtos.ComplexResponse enabled(@PathVariable UUID id, @Valid @RequestBody AuthDtos.Enabled body) {
+        return venues.setEnabled(id, body.enabled());
     }
 
-    @PostMapping
-    public ResponseEntity<Complex> createComplex(@RequestBody Complex complex, Authentication authentication) {
-        User owner = (authentication != null && authentication.getPrincipal() instanceof User u) ? u : null;
-        return ResponseEntity.ok(complexService.saveComplex(complex, owner));
+    @DeleteMapping("/complexes/{id}") @ResponseStatus(HttpStatus.NO_CONTENT)
+    void delete(@PathVariable UUID id, @AuthenticationPrincipal AuthUser user) { venues.delete(id, user); }
+
+    @PostMapping("/complexes/{id}/deletion-request") @ResponseStatus(HttpStatus.ACCEPTED)
+    void requestDeletion(@PathVariable UUID id, @Valid @RequestBody OtherDtos.DeletionRequest body,
+                         @AuthenticationPrincipal AuthUser user) {
+        venues.requestDeletion(id, body.reason(), user);
     }
 
-    @PutMapping("/{id}")
-    public ResponseEntity<Complex> updateComplex(@PathVariable UUID id, @RequestBody Complex complex, Authentication authentication) {
-        complex.setId(id);
-        User owner = (authentication != null && authentication.getPrincipal() instanceof User u) ? u : null;
-        return ResponseEntity.ok(complexService.saveComplex(complex, owner));
+    @GetMapping("/complexes/{id}/clients")
+    List<VenueDtos.ClientResponse> clients(@PathVariable UUID id, @RequestParam(required = false) String phone,
+                                          @AuthenticationPrincipal AuthUser user) {
+        return venues.clients(id, phone, user);
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<?> deleteComplex(@PathVariable UUID id) {
-        complexService.deleteComplex(id);
-        return ResponseEntity.ok(Map.of("status", "OK", "message", "Complex deleted successfully"));
+    @PostMapping("/complexes/{id}/clients")
+    VenueDtos.ClientResponse addClient(@PathVariable UUID id, @Valid @RequestBody VenueDtos.ClientInput body,
+                                      @AuthenticationPrincipal AuthUser user) {
+        return venues.addClient(id, body, user);
     }
 }

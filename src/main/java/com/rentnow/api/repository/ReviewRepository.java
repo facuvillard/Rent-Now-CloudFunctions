@@ -1,18 +1,15 @@
 package com.rentnow.api.repository;
 
-import com.rentnow.api.model.Review;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
+import com.rentnow.api.model.*;
+import java.time.*;
+import java.util.*;
+import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
 
-import java.util.List;
-import java.util.UUID;
-
-@Repository
 public interface ReviewRepository extends JpaRepository<Review, UUID> {
     List<Review> findByComplexIdOrderByCreatedAtDesc(UUID complexId);
+    boolean existsByBookingId(UUID bookingId);
 
-    @Query("SELECT AVG(r.score) FROM Review r WHERE r.complex.id = :complexId")
-    Double calculateAverageRatingByComplexId(@Param("complexId") UUID complexId);
+    @Query("select avg(r.score) from Review r where r.complex.id = :complexId")
+    Double averageScore(@Param("complexId") UUID complexId);
 }

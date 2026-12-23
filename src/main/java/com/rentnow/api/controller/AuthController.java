@@ -1,50 +1,53 @@
 package com.rentnow.api.controller;
 
-import com.rentnow.api.dto.AuthDto;
-import com.rentnow.api.model.User;
-import com.rentnow.api.service.AuthService;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
+import com.rentnow.api.dto.*;
+import com.rentnow.api.model.BookingStatus;
+import com.rentnow.api.security.AuthUser;
+import com.rentnow.api.service.*;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import java.time.LocalDate;
+import java.util.*;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.*;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.Map;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/auth")
-@CrossOrigin(origins = "*")
-public class AuthController {
+class AuthController {
+    private final AuthService auth;
+    private final UserService users;
+    private final RateLimiter limiter;
 
-    private final AuthService authService;
-
-    public AuthController(AuthService authService) {
-        this.authService = authService;
+    AuthController(AuthService auth, UserService users, RateLimiter limiter) {
+        this.auth = auth;
+        this.users = users;
+        this.limiter = limiter;
     }
 
-    @PostMapping("/register")
-    public ResponseEntity<?> register(@RequestBody AuthDto.RegisterRequest request) {
-        try {
-            AuthDto.AuthResponse response = authService.register(request);
-            return ResponseEntity.ok(response);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(Map.of("status", "ERROR", "message", e.getMessage()));
-        }
+    @PostMapping("/register") AuthDtos.Session register(@Valid @RequestBody AuthDtos.Register body) { return auth.register(body); }
+    @PostMapping("/login") AuthDtos.Session login(@Valid @RequestBody AuthDtos.Login body) { return auth.login(body); }
+    @PostMapping("/google") AuthDtos.Session google(@Valid @RequestBody AuthDtos.Google body) { return auth.google(body); }
+
+    @PostMapping("/password/forgot")
+    OtherDtos.Message forgot(@Valid @RequestBody AuthDtos.Forgot body, HttpServletRequest request) {
+        limiter.check("forgot:" + request.getRemoteAddr());
+        auth.forgotPassword(body.email());
+        return new OtherDtos.Message("Si el email está registrado, vas a recibir un enlace");
     }
 
-    @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody AuthDto.LoginRequest request) {
-        try {
-            AuthDto.AuthResponse response = authService.login(request);
-            return ResponseEntity.ok(response);
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            return ResponseEntity.badRequest().body(Map.of("status", "ERROR", "message", e.getMessage()));
-        }
+    @PostMapping("/password/reset")
+    OtherDtos.Message reset(@Valid @RequestBody AuthDtos.Reset body) {
+        auth.resetPassword(body);
+        return new OtherDtos.Message("Contraseña actualizada");
     }
 
-    @GetMapping("/me")
-    public ResponseEntity<?> getCurrentUser(Authentication authentication) {
-        if (authentication == null || !(authentication.getPrincipal() instanceof User user)) {
-            return ResponseEntity.status(401).body(Map.of("status", "ERROR", "message", "Unauthorized"));
-        }
-        return ResponseEntity.ok(user);
+    @GetMapping("/me") AuthDtos.UserResponse me(@AuthenticationPrincipal AuthUser user) { return users.get(user.id()); }
+
+    @PutMapping("/me")
+    AuthDtos.UserResponse update(@Valid @RequestBody AuthDtos.ProfileUpdate body, @AuthenticationPrincipal AuthUser user) {
+        return users.updateProfile(user.id(), body);
     }
 }
