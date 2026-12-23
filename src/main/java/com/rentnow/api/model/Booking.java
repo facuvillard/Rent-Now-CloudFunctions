@@ -1,135 +1,30 @@
 package com.rentnow.api.model;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.util.UUID;
+import java.time.*;
+import java.util.*;
 
-@Entity
-@Table(name = "bookings")
+@Entity @Table(name = "bookings")
 public class Booking {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID id;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "complex_id", nullable = false)
-    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler", "owners"})
-    private Complex complex;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "space_id", nullable = false)
-    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler", "complex"})
-    private Space space;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "client_id")
-    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler", "passwordHash"})
-    private User client;
-
-    @Column(name = "client_name")
-    private String clientName;
-
-    @Column(name = "client_phone")
-    private String clientPhone;
-
-    @Column(name = "client_email")
-    private String clientEmail;
-
-    @Column(name = "start_time", nullable = false)
-    private LocalDateTime startTime;
-
-    @Column(name = "end_time", nullable = false)
-    private LocalDateTime endTime;
-
-    @Column(name = "booking_date", nullable = false)
-    private LocalDate bookingDate;
-
-    @Column(name = "duration_hours", nullable = false)
-    private Integer durationHours = 1;
-
-    @Column(nullable = false)
-    private Double amount = 0.0;
-
-    @Column(name = "is_paid")
-    private Boolean isPaid = false;
-
-    @Column(name = "current_status", length = 50, nullable = false)
-    private String currentStatus = "CREADA"; // 'CREADA', 'CONFIRMADA', 'EN_HORARIO', 'EN_CURSO', 'FINALIZADA', 'CANCELADA'
-
-    @Column(name = "is_reviewed")
-    private Boolean isReviewed = false;
-
-    @Column(name = "is_app_booking")
-    private Boolean isAppBooking = true;
-
-    @Column(name = "created_at", updatable = false)
-    private LocalDateTime createdAt = LocalDateTime.now();
-
-    @Column(name = "updated_at")
-    private LocalDateTime updatedAt = LocalDateTime.now();
-
-    public Booking() {}
-
-    @PreUpdate
-    public void preUpdate() {
-        this.updatedAt = LocalDateTime.now();
-    }
-
-    // Getters and Setters
-    public UUID getId() { return id; }
-    public void setId(UUID id) { this.id = id; }
-
-    public Complex getComplex() { return complex; }
-    public void setComplex(Complex complex) { this.complex = complex; }
-
-    public Space getSpace() { return space; }
-    public void setSpace(Space space) { this.space = space; }
-
-    public User getClient() { return client; }
-    public void setClient(User client) { this.client = client; }
-
-    public String getClientName() { return clientName; }
-    public void setClientName(String clientName) { this.clientName = clientName; }
-
-    public String getClientPhone() { return clientPhone; }
-    public void setClientPhone(String clientPhone) { this.clientPhone = clientPhone; }
-
-    public String getClientEmail() { return clientEmail; }
-    public void setClientEmail(String clientEmail) { this.clientEmail = clientEmail; }
-
-    public LocalDateTime getStartTime() { return startTime; }
-    public void setStartTime(LocalDateTime startTime) { this.startTime = startTime; }
-
-    public LocalDateTime getEndTime() { return endTime; }
-    public void setEndTime(LocalDateTime endTime) { this.endTime = endTime; }
-
-    public LocalDate getBookingDate() { return bookingDate; }
-    public void setBookingDate(LocalDate bookingDate) { this.bookingDate = bookingDate; }
-
-    public Integer getDurationHours() { return durationHours; }
-    public void setDurationHours(Integer durationHours) { this.durationHours = durationHours; }
-
-    public Double getAmount() { return amount; }
-    public void setAmount(Double amount) { this.amount = amount; }
-
-    public Boolean getIsPaid() { return isPaid; }
-    public void setIsPaid(Boolean isPaid) { this.isPaid = isPaid; }
-
-    public String getCurrentStatus() { return currentStatus; }
-    public void setCurrentStatus(String currentStatus) { this.currentStatus = currentStatus; }
-
-    public Boolean getIsReviewed() { return isReviewed; }
-    public void setIsReviewed(Boolean isReviewed) { this.isReviewed = isReviewed; }
-
-    public Boolean getIsAppBooking() { return isAppBooking; }
-    public void setIsAppBooking(Boolean isAppBooking) { this.isAppBooking = isAppBooking; }
-
-    public LocalDateTime getCreatedAt() { return createdAt; }
-    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
-
-    public LocalDateTime getUpdatedAt() { return updatedAt; }
-    public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
+    @Id public UUID id = UUID.randomUUID();
+    @ManyToOne(optional = false) @JoinColumn(name = "complex_id") public Complex complex;
+    @ManyToOne(optional = false) @JoinColumn(name = "space_id") public Space space;
+    @ManyToOne @JoinColumn(name = "client_id") public User client;
+    @Column(name = "client_name") public String clientName;
+    @Column(name = "client_phone") public String clientPhone;
+    @Column(name = "client_email") public String clientEmail;
+    @Column(name = "start_time", nullable = false) public LocalDateTime startTime;
+    @Column(name = "end_time", nullable = false) public LocalDateTime endTime;
+    /** Día comercial: un turno de las 00:30 pertenece al día anterior. */
+    @Column(name = "booking_date", nullable = false) public LocalDate bookingDate;
+    @Column(name = "duration_minutes", nullable = false) public int durationMinutes;
+    @Column(nullable = false) public Double amount;
+    @Column(name = "is_paid") public boolean paid;
+    @Enumerated(EnumType.STRING) @Column(name = "current_status", nullable = false) public BookingStatus status;
+    @Column(name = "is_reviewed") public boolean reviewed;
+    @Column(name = "is_app_booking") public boolean appBooking;
+    @Column(name = "series_id") public UUID seriesId;
+    @Column(name = "created_at", updatable = false) public LocalDateTime createdAt = LocalDateTime.now();
+    @Column(name = "updated_at") public LocalDateTime updatedAt = LocalDateTime.now();
+    @PreUpdate void touch() { updatedAt = LocalDateTime.now(); }
 }
