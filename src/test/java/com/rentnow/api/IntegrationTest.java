@@ -89,6 +89,7 @@ abstract class IntegrationTest {
         client = user("client@test.com", "CLIENT");
         otherClient = user("other-client@test.com", "CLIENT");
         complexId = call(owner, post("/api/complexes"), complex("Don Balón", "08:00", "23:00"), 200).get("id").asText();
+        call(admin, patch("/api/complexes/" + complexId + "/enabled"), Map.of("enabled", true), 200);
         spaceId = call(owner, post("/api/spaces"), Map.of("complexId", complexId, "name", "Cancha 1",
                 "spaceType", "Fútbol 5", "price", 18000), 200).get("id").asText();
     }

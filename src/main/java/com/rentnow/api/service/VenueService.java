@@ -85,6 +85,7 @@ public class VenueService {
         if (input.name() == null || input.name().isBlank()) throw ApiException.badRequest("El nombre es obligatorio");
         Complex c = new Complex();
         apply(c, input);
+        c.enabled = false; // lo publica un ADMIN con setEnabled
         c.owners.add(users.findById(user.id()).orElseThrow());
         return response(complexes.save(c));
     }

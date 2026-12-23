@@ -41,6 +41,18 @@ class CatalogTest extends IntegrationTest {
     }
 
     @Test
+    void newComplexIsHiddenUntilAnAdminEnablesIt() throws Exception {
+        var created = call(owner, post("/api/complexes"), complex("La Bombonerita", "08:00", "23:00"), 200);
+        assertThat(created.get("enabled").asBoolean()).isFalse();
+        String id = created.get("id").asText();
+        assertThat(call(null, get("/api/complexes"), null, 200).findValuesAsText("id")).doesNotContain(id);
+        call(null, get("/api/complexes/" + id), null, 404);
+        call(admin, patch("/api/complexes/" + id + "/enabled"), Map.of("enabled", true), 200);
+        assertThat(call(null, get("/api/complexes"), null, 200).findValuesAsText("id")).contains(id);
+        call(null, get("/api/complexes/" + id), null, 200);
+    }
+
+    @Test
     void adminDisablesAComplex() throws Exception {
         call(admin, patch("/api/complexes/" + complexId + "/enabled"), Map.of("enabled", false), 200);
         assertThat(call(null, get("/api/complexes"), null, 200)).isEmpty();
