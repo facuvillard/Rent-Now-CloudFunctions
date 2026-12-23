@@ -34,7 +34,5 @@ public final class JsonConverters {
     @Converter public static class Schedules extends Json<Map<DayOfWeek, DaySchedule>> {
         public Schedules() { super(new TypeReference<>() {}); }
     }
-    @Converter public static class Parameters extends Json<BookingParameters> {
-        public Parameters() { super(new TypeReference<>() {}); }
-    }
+
 }

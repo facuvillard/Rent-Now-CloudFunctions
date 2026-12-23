@@ -10,13 +10,11 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableAsync;
-import org.springframework.scheduling.annotation.EnableScheduling;
 import java.time.Clock;
 import java.time.ZoneId;
 
 @Configuration
 @EnableAsync
-@EnableScheduling
 @EnableConfigurationProperties(AppProperties.class)
 @OpenAPIDefinition(info = @Info(title = "Rent Now API", version = "2.0"), servers = @Server(url = "/"),
         security = @SecurityRequirement(name = "bearer"))

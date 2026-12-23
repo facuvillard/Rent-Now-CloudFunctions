@@ -32,9 +32,8 @@ class SpaceController {
 
     @GetMapping("/complex/{complexId}/slots")
     List<BookingDtos.Slot> slots(@PathVariable UUID complexId, @RequestParam(required = false) String spaceType,
-                                 @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
-                                 @RequestParam(defaultValue = "60") int durationMinutes) {
-        return bookings.availability(complexId, spaceType, date, durationMinutes);
+                                 @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        return bookings.availability(complexId, spaceType, date);
     }
 
     @GetMapping("/{id}") VenueDtos.SpaceResponse get(@PathVariable UUID id, @AuthenticationPrincipal AuthUser user) { return venues.getSpace(id, user); }

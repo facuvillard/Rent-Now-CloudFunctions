@@ -14,11 +14,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 class CoverageTest extends IntegrationTest {
 
     private static final Set<String> PUBLIC = Set.of(
-            "GET /api/health", "POST /api/auth/register", "POST /api/auth/login", "POST /api/auth/google",
-            "POST /api/auth/password/forgot", "POST /api/auth/password/reset", "POST /api/contact",
-            "GET /api/complexes", "GET /api/complexes/nearby", "GET /api/complexes/{id}",
+            "GET /api/health", "POST /api/auth/register", "POST /api/auth/login",
+            "POST /api/auth/password/forgot", "POST /api/auth/password/reset",
+            "GET /api/complexes", "GET /api/complexes/{id}",
             "GET /api/spaces/{id}", "GET /api/spaces/complex/{complexId}", "GET /api/spaces/complex/{complexId}/slots",
-            "GET /api/reviews/complex/{complexId}", "GET /api/media/{name}");
+            "GET /api/media/{name}");
 
     /** Recorre el contrato: un endpoint nuevo que quede abierto sin querer hace fallar esta prueba. */
     @Test
@@ -36,33 +36,25 @@ class CoverageTest extends IntegrationTest {
                 checked++;
             }
         }
-        assertThat(checked).isGreaterThan(30);
+        assertThat(checked).isGreaterThan(20);
         assertThat(open).isEmpty();
     }
 
     @Test
     void everyStatusTransition() {
-        Map<BookingStatus, Set<BookingStatus>> allowed = Map.of(
-                CREADA, Set.of(CONFIRMADA, CANCELADA),
-                CONFIRMADA, Set.of(EN_CURSO, CANCELADA, SIN_CONCURRENCIA),
-                EN_CURSO, Set.of(FINALIZADA, SIN_CONCURRENCIA));
         for (var from : values()) {
             for (var to : values()) {
-                assertThat(from.canBecome(to)).as(from + " -> " + to).isEqualTo(allowed.getOrDefault(from, Set.of()).contains(to));
+                assertThat(from.canBecome(to)).as(from + " -> " + to).isEqualTo(from == CONFIRMADA && to == CANCELADA);
             }
         }
     }
 
     @Test
-    void userAdministrationAndDeletionRequest() throws Exception {
+    void userAdministration() throws Exception {
         var body = Map.of("email", "renamed@test.com", "firstName", "R", "lastName", "T", "role", "CLIENT");
         assertThat(call(admin, put("/api/users/" + client.id), body, 200).get("email").asText()).isEqualTo("renamed@test.com");
         call(admin, put("/api/users/" + otherClient.id), body, 409);
         call(admin, delete("/api/users/" + otherClient.id), null, 204);
         call(admin, get("/api/users/" + otherClient.id), null, 404);
-        call(otherOwner, post("/api/complexes/" + complexId + "/deletion-request"), Map.of("reason", "x"), 403);
-        call(owner, post("/api/complexes/" + complexId + "/deletion-request"), Map.of("reason", "Cerramos"), 202);
-        org.mockito.Mockito.verify(mailer, org.mockito.Mockito.timeout(3000))
-                .send(org.mockito.ArgumentMatchers.any(org.springframework.mail.SimpleMailMessage.class));
     }
 }

@@ -22,16 +22,9 @@ class ComplexController {
     ComplexController(VenueService venues) { this.venues = venues; }
 
     @GetMapping("/complexes")
-    List<VenueDtos.ComplexResponse> search(@RequestParam(required = false) String province,
-                                          @RequestParam(required = false) String city,
+    List<VenueDtos.ComplexResponse> search(@RequestParam(required = false) String city,
                                           @RequestParam(required = false) String spaceType) {
-        return venues.search(province, city, spaceType);
-    }
-
-    @GetMapping("/complexes/nearby")
-    List<VenueDtos.ComplexResponse> nearby(@RequestParam double lat, @RequestParam double lng,
-                                          @RequestParam(defaultValue = "25000") double radius) {
-        return venues.nearby(lat, lng, radius);
+        return venues.search(city, spaceType);
     }
 
     @GetMapping("/complexes/my-complexes") List<VenueDtos.ComplexResponse> mine(@AuthenticationPrincipal AuthUser user) { return venues.mine(user); }
@@ -57,21 +50,4 @@ class ComplexController {
     @DeleteMapping("/complexes/{id}") @ResponseStatus(HttpStatus.NO_CONTENT)
     void delete(@PathVariable UUID id, @AuthenticationPrincipal AuthUser user) { venues.delete(id, user); }
 
-    @PostMapping("/complexes/{id}/deletion-request") @ResponseStatus(HttpStatus.ACCEPTED)
-    void requestDeletion(@PathVariable UUID id, @Valid @RequestBody OtherDtos.DeletionRequest body,
-                         @AuthenticationPrincipal AuthUser user) {
-        venues.requestDeletion(id, body.reason(), user);
-    }
-
-    @GetMapping("/complexes/{id}/clients")
-    List<VenueDtos.ClientResponse> clients(@PathVariable UUID id, @RequestParam(required = false) String phone,
-                                          @AuthenticationPrincipal AuthUser user) {
-        return venues.clients(id, phone, user);
-    }
-
-    @PostMapping("/complexes/{id}/clients")
-    VenueDtos.ClientResponse addClient(@PathVariable UUID id, @Valid @RequestBody VenueDtos.ClientInput body,
-                                      @AuthenticationPrincipal AuthUser user) {
-        return venues.addClient(id, body, user);
-    }
 }

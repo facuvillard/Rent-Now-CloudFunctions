@@ -27,18 +27,6 @@ public class UserService {
         return users.findAll().stream().sorted(Comparator.comparing((User u) -> u.email)).map(UserResponse::of).toList();
     }
 
-    public UserResponse updateProfile(UUID id, ProfileUpdate p) {
-        User u = find(id);
-        if (p.firstName() != null) u.firstName = p.firstName();
-        if (p.lastName() != null) u.lastName = p.lastName();
-        if (p.phone() != null) u.phone = p.phone();
-        if (p.province() != null) u.province = p.province();
-        if (p.city() != null) u.city = p.city();
-        if (p.address() != null) u.address = p.address();
-        if (p.birthDate() != null) u.birthDate = p.birthDate();
-        return UserResponse.of(u);
-    }
-
     /** Sin contraseña por defecto: la persona la define con el enlace que recibe. */
     public UserResponse create(AdminUser input) {
         String email = AuthService.normalize(input.email());

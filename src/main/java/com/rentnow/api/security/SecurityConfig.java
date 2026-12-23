@@ -35,11 +35,10 @@ public class SecurityConfig {
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(a -> a
                 .requestMatchers("/error", "/api/health", "/v3/api-docs", "/v3/api-docs/**").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login", "/api/auth/google",
-                        "/api/auth/password/*", "/api/contact").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login",
+                        "/api/auth/password/*").permitAll()
                 .requestMatchers("/api/complexes/my-complexes").authenticated()
-                .requestMatchers(HttpMethod.GET, "/api/complexes", "/api/complexes/*", "/api/spaces/**",
-                        "/api/reviews/complex/*", "/api/media/*").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/complexes", "/api/complexes/*", "/api/spaces/**", "/api/media/*").permitAll()
                 .requestMatchers("/api/users/**", "/api/admin/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PATCH, "/api/complexes/*/enabled").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/complexes", "/api/spaces", "/api/media").hasAnyRole("OWNER", "ADMIN")

@@ -33,16 +33,18 @@ mvn test -Dopenapi.update=true
 
 ## Reglas principales
 
-- Todo requiere sesión salvo salud, registro, login, recuperación, contacto y la lectura del catálogo, turnos y valoraciones.
+- Todo requiere sesión salvo salud, registro, login, recuperación y la lectura del catálogo y los turnos.
 - `OWNER` opera solo sus complejos; `CLIENT` solo sus reservas; `ADMIN` todo.
-- Importe, cliente y estado de una reserva los decide el servidor.
-- Estados: `CREADA → CONFIRMADA → EN_CURSO → FINALIZADA`, además de `CANCELADA` y `SIN_CONCURRENCIA`.
+- Importe, duración, cliente y estado de una reserva los decide el servidor.
+- El registro público crea solo cuentas de jugador; los dueños los crea el administrador.
+- Una reserva nace `CONFIRMADA` y solo puede pasar a `CANCELADA`. El jugador cancela hasta 2 horas antes.
+- Cada cancha define la duración del turno (60, 90 o 120 minutos); el precio es por hora.
 - Horas locales de `America/Argentina/Cordoba`; los complejos pueden cerrar después de medianoche.
 
 ## Producción
 
 1. Respaldar la base. Las migraciones (Flyway) se aplican al arrancar; si hay reservas superpuestas, la migración se detiene y las lista.
-2. No activar el perfil `dev`. Definir `DB_PASSWORD`, `JWT_SECRET`, `CORS_ORIGINS`, `PUBLIC_URL`, las URL de las webs, SMTP y `GOOGLE_CLIENT_ID`.
+2. No activar el perfil `dev`. Definir `DB_PASSWORD`, `JWT_SECRET`, `CORS_ORIGINS`, `PUBLIC_URL`, las URL de las webs y SMTP.
 3. **La clave JWT anterior quedó en el historial de git: no reutilizarla.** Si existen las cuentas `@rentnow.com` de prueba en una base real, borrarlas o cambiarles la contraseña.
 4. Las fotos viven en el volumen `uploads`: incluirlo en los respaldos.
-5. El límite de envíos de formularios es en memoria y por IP de conexión (una sola instancia). Detrás de un proxy de confianza, activar `SERVER_FORWARD_HEADERS_STRATEGY=framework`.
+5. El límite de pedidos de recuperación de contraseña es en memoria y por IP de conexión (una sola instancia). Detrás de un proxy de confianza, activar `SERVER_FORWARD_HEADERS_STRATEGY=framework`.
