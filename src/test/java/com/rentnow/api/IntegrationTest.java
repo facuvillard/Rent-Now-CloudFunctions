@@ -5,7 +5,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.rentnow.api.model.User;
 import com.rentnow.api.repository.UserRepository;
 import com.rentnow.api.security.JwtService;
-import com.rentnow.api.service.GoogleTokenVerifier;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -73,7 +72,6 @@ abstract class IntegrationTest {
     @Autowired JwtService jwt;
     @Autowired MutableClock clock;
     @MockBean JavaMailSender mailer;
-    @MockBean GoogleTokenVerifier google;
 
     User admin, owner, otherOwner, client, otherClient;
     String complexId, spaceId;
@@ -121,13 +119,13 @@ abstract class IntegrationTest {
         return text.isBlank() ? json.nullNode() : json.readTree(text);
     }
 
-    Map<String, Object> bookingBody(LocalDateTime start, int minutes) {
-        return new LinkedHashMap<>(Map.of("spaceId", spaceId, "startTime", start.toString(), "durationMinutes", minutes));
+    Map<String, Object> bookingBody(LocalDateTime start) {
+        return new LinkedHashMap<>(Map.of("spaceId", spaceId, "startTime", start.toString()));
     }
 
     /** Reserva de un cliente desde la app. */
     String book(LocalDateTime start) throws Exception {
-        return call(client, post("/api/bookings"), bookingBody(start, 60), 200).get("id").asText();
+        return call(client, post("/api/bookings"), bookingBody(start), 200).get("id").asText();
     }
 
     void setStatus(User as, String bookingId, String status, int expected) throws Exception {

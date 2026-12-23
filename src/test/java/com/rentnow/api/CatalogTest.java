@@ -10,23 +10,22 @@ class CatalogTest extends IntegrationTest {
 
     @Test
     void partialUpdateKeepsTheRest() throws Exception {
-        var updated = call(owner, patch("/api/complexes/" + complexId), Map.of("instagram", "@donbalon", "averageRating", 5), 200);
+        var updated = call(owner, patch("/api/complexes/" + complexId), Map.of("phone", "3514440000", "enabled", false), 200);
         assertThat(updated.get("name").asText()).isEqualTo("Don Balón");
-        assertThat(updated.get("averageRating").asDouble()).isZero();
+        assertThat(updated.get("enabled").asBoolean()).isTrue();
         assertThat(updated.get("schedules")).hasSize(7);
         assertThat(call(owner, get("/api/complexes/my-complexes"), null, 200)).hasSize(1);
-        var space = call(owner, patch("/api/spaces/" + spaceId), Map.of("capacity", 10, "floorType", "Sintético"), 200);
+        var space = call(owner, patch("/api/spaces/" + spaceId), Map.of("turnMinutes", 90), 200);
         assertThat(space.get("price").asDouble()).isEqualTo(18000);
-        assertThat(space.get("capacity").asInt()).isEqualTo(10);
+        assertThat(space.get("turnMinutes").asInt()).isEqualTo(90);
         call(owner, patch("/api/spaces/" + spaceId), Map.of("price", 0), 400);
     }
 
     @Test
-    void searchAndNearby() throws Exception {
+    void searchByCityAndSport() throws Exception {
         assertThat(call(null, get("/api/complexes?city=córdoba&spaceType=Fútbol 5"), null, 200)).hasSize(1);
         assertThat(call(null, get("/api/complexes?spaceType=Tenis"), null, 200)).isEmpty();
-        assertThat(call(null, get("/api/complexes/nearby?lat=-31.4&lng=-64.18&radius=1000"), null, 200)).hasSize(1);
-        assertThat(call(null, get("/api/complexes/nearby?lat=-34.6&lng=-58.4&radius=1000"), null, 200)).isEmpty();
+        assertThat(call(null, get("/api/complexes?city=Salta"), null, 200)).isEmpty();
     }
 
     @Test
@@ -34,7 +33,7 @@ class CatalogTest extends IntegrationTest {
         String booking = book(TOMORROW.atTime(20, 0));
         call(owner, delete("/api/spaces/" + spaceId), null, 204);
         call(client, get("/api/bookings/" + booking), null, 200);
-        call(client, post("/api/bookings"), bookingBody(TOMORROW.atTime(12, 0), 60), 404);
+        call(client, post("/api/bookings"), bookingBody(TOMORROW.atTime(12, 0)), 404);
         call(owner, delete("/api/complexes/" + complexId), null, 204);
         call(null, get("/api/complexes/" + complexId), null, 404);
         assertThat(call(client, get("/api/bookings/my-bookings"), null, 200)).hasSize(1);
@@ -60,36 +59,4 @@ class CatalogTest extends IntegrationTest {
         assertThat(call(admin, get("/api/admin/complexes"), null, 200)).hasSize(1);
     }
 
-    @Test
-    void oneReviewPerFinishedBooking() throws Exception {
-        String id = book(TOMORROW.atTime(20, 0));
-        var review = Map.of("bookingId", id, "score", 4, "comment", "Muy buena");
-        call(client, post("/api/reviews"), review, 409);
-        setStatus(owner, id, "CONFIRMADA", 200);
-        setStatus(owner, id, "EN_CURSO", 200);
-        setStatus(owner, id, "FINALIZADA", 200);
-        call(otherClient, post("/api/reviews"), review, 403);
-        call(client, post("/api/reviews"), Map.of("bookingId", id, "score", 6), 400);
-        call(client, post("/api/reviews"), review, 200);
-        call(client, post("/api/reviews"), review, 409);
-        assertThat(call(null, get("/api/complexes/" + complexId), null, 200).get("averageRating").asDouble()).isEqualTo(4);
-    }
-
-    @Test
-    void reports() throws Exception {
-        String done = book(TOMORROW.atTime(20, 0));
-        setStatus(owner, done, "CONFIRMADA", 200);
-        setStatus(owner, done, "EN_CURSO", 200);
-        setStatus(owner, done, "FINALIZADA", 200);
-        setStatus(owner, book(TOMORROW.atTime(21, 0)), "CANCELADA", 200);
-        var dashboard = call(owner, get("/api/complexes/" + complexId + "/reports/dashboard?date=" + TOMORROW), null, 200);
-        assertThat(dashboard.get("completed").asInt()).isEqualTo(1);
-        assertThat(dashboard.get("unfulfilled").asInt()).isEqualTo(1);
-        assertThat(dashboard.get("appBookings").asInt()).isEqualTo(2);
-        var range = "/api/complexes/" + complexId + "/reports/occupancy?from=" + TOMORROW + "&to=" + TOMORROW;
-        assertThat(call(owner, get(range), null, 200).get("total").asInt()).isEqualTo(1);
-        var empty = "/api/complexes/" + complexId + "/reports/occupancy?from=2020-01-01&to=2020-01-31";
-        assertThat(call(owner, get(empty), null, 200).get("total").asInt()).isZero();
-        assertThat(call(admin, get("/api/admin/reports/ranking?date=" + TOMORROW), null, 200).get(0).get("bookings").asInt()).isEqualTo(2);
-    }
 }

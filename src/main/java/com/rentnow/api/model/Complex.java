@@ -9,21 +9,13 @@ public class Complex {
     @Id public UUID id = UUID.randomUUID();
     @Column(nullable = false) public String name;
     public String phone;
-    public String email;
     public String province;
     public String city;
     public String neighborhood;
     public String street;
     public String number;
-    public Double latitude;
-    public Double longitude;
-    public String instagram;
-    public String facebook;
-    public String twitter;
     @Convert(converter = JsonConverters.Strings.class) @Column(columnDefinition = "TEXT") public List<String> photos;
     @Convert(converter = JsonConverters.Schedules.class) @Column(columnDefinition = "TEXT") public Map<DayOfWeek, DaySchedule> schedules;
-    @Convert(converter = JsonConverters.Parameters.class) @Column(name = "booking_parameters", columnDefinition = "TEXT") public BookingParameters bookingParameters;
-    @Column(name = "average_rating") public Double averageRating = 0.0;
     @Column(name = "is_enabled") public boolean enabled = true;
     @Column(name = "deleted_at") public LocalDateTime deletedAt;
     @ManyToMany(fetch = FetchType.EAGER)

@@ -1,12 +1,11 @@
 package com.rentnow.api;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.http.MediaType;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 
 class SecurityTest extends IntegrationTest {
 
@@ -16,7 +15,6 @@ class SecurityTest extends IntegrationTest {
         call(null, get("/api/users"), null, 401);
         call(null, get("/api/complexes/my-complexes"), null, 401);
         call(null, get("/api/bookings/complex/" + complexId), null, 401);
-        call(null, get("/api/complexes/" + complexId + "/clients"), null, 401);
         call(null, get("/api/complexes/" + complexId), null, 200);
     }
 
@@ -25,8 +23,6 @@ class SecurityTest extends IntegrationTest {
         call(otherOwner, patch("/api/complexes/" + complexId), Map.of("name", "Robado"), 403);
         call(otherOwner, delete("/api/spaces/" + spaceId), null, 403);
         call(otherOwner, get("/api/bookings/complex/" + complexId), null, 403);
-        call(otherOwner, get("/api/complexes/" + complexId + "/clients"), null, 403);
-        call(otherOwner, get("/api/complexes/" + complexId + "/reports/dashboard?date=" + TOMORROW), null, 403);
         call(client, post("/api/complexes"), complex("x y z", "08:00", "23:00"), 403);
         call(admin, patch("/api/complexes/" + complexId), Map.of("name", "Editado por admin"), 200);
     }
@@ -37,16 +33,13 @@ class SecurityTest extends IntegrationTest {
         call(otherClient, get("/api/bookings/" + id), null, 403);
         setStatus(otherClient, id, "CANCELADA", 403);
         setStatus(client, id, "CONFIRMADA", 403);
-        String notification = call(owner, get("/api/notifications"), null, 200).get(0).get("id").asText();
-        call(client, patch("/api/notifications/" + notification + "/read"), null, 403);
-        call(owner, patch("/api/notifications/" + notification + "/read"), null, 204);
     }
 
     @Test
     void administrationIsForAdmins() throws Exception {
         call(owner, get("/api/users"), null, 403);
         call(owner, patch("/api/complexes/" + complexId + "/enabled"), Map.of("enabled", false), 403);
-        call(owner, get("/api/admin/reports/ranking?date=" + TOMORROW), null, 403);
+        call(owner, get("/api/admin/complexes"), null, 403);
         call(admin, get("/api/users"), null, 200);
     }
 
@@ -75,13 +68,15 @@ class SecurityTest extends IntegrationTest {
     }
 
     @Test
-    void registrationAndLogin() throws Exception {
+    void registrationAlwaysCreatesAPlayer() throws Exception {
         Map<String, Object> body = new java.util.HashMap<>(Map.of("email", "New@Test.com", "password", "password123",
-                "firstName", "A", "lastName", "B", "phone", "3517778888", "role", "ADMIN"));
-        call(null, post("/api/auth/register"), body, 400);
-        body.put("role", "CLIENT");
+                "firstName", "A", "lastName", "B", "phone", "3517778888", "role", "OWNER"));
         var session = call(null, post("/api/auth/register"), body, 200);
+        assertThat(session.at("/user/role").asText()).isEqualTo("CLIENT");
         assertThat(session.at("/user/phone").asText()).isEqualTo("3517778888");
+        body.put("email", "other@test.com");
+        body.remove("phone");
+        call(null, post("/api/auth/register"), body, 400);
         var unknown = call(null, post("/api/auth/login"), Map.of("email", "nobody@test.com", "password", "password123"), 401);
         var wrong = call(null, post("/api/auth/login"), Map.of("email", "new@test.com", "password", "wrongpass1"), 401);
         assertThat(unknown).isEqualTo(wrong);
@@ -95,12 +90,4 @@ class SecurityTest extends IntegrationTest {
         call(null, post("/api/auth/login"), Map.of("email", "client@test.com", "password", "password123"), 401);
     }
 
-    @Test
-    void profileUpdateCannotChangeRole() throws Exception {
-        var updated = call(client, put("/api/auth/me"), Map.of("city", "Villa María", "role", "ADMIN", "enabled", false), 200);
-        assertThat(updated.get("role").asText()).isEqualTo("CLIENT");
-        assertThat(updated.get("enabled").asBoolean()).isTrue();
-        assertThat(updated.get("city").asText()).isEqualTo("Villa María");
-        mvc.perform(put("/api/auth/me").contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isUnauthorized());
-    }
 }

@@ -21,7 +21,6 @@ public class Booking {
     @Column(nullable = false) public Double amount;
     @Column(name = "is_paid") public boolean paid;
     @Enumerated(EnumType.STRING) @Column(name = "current_status", nullable = false) public BookingStatus status;
-    @Column(name = "is_reviewed") public boolean reviewed;
     @Column(name = "is_app_booking") public boolean appBooking;
     @Column(name = "series_id") public UUID seriesId;
     @Column(name = "created_at", updatable = false) public LocalDateTime createdAt = LocalDateTime.now();

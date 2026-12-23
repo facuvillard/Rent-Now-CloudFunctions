@@ -1,6 +1,5 @@
 package com.rentnow.api.service;
 
-import com.rentnow.api.config.AppProperties;
 import com.rentnow.api.dto.VenueDtos.*;
 import com.rentnow.api.error.ApiException;
 import com.rentnow.api.model.*;
@@ -18,22 +17,15 @@ import java.util.*;
 public class VenueService {
     private final ComplexRepository complexes;
     private final SpaceRepository spaces;
-    private final ComplexClientRepository clients;
     private final UserRepository users;
     private final Access access;
-    private final MailService mail;
-    private final AppProperties props;
     private final Clock clock;
 
-    VenueService(ComplexRepository complexes, SpaceRepository spaces, ComplexClientRepository clients, UserRepository users,
-                 Access access, MailService mail, AppProperties props, Clock clock) {
+    VenueService(ComplexRepository complexes, SpaceRepository spaces, UserRepository users, Access access, Clock clock) {
         this.complexes = complexes;
         this.spaces = spaces;
-        this.clients = clients;
         this.users = users;
         this.access = access;
-        this.mail = mail;
-        this.props = props;
         this.clock = clock;
     }
 
@@ -42,9 +34,9 @@ public class VenueService {
         return ComplexResponse.of(c, types);
     }
 
-    public List<ComplexResponse> search(String province, String city, String spaceType) {
+    public List<ComplexResponse> search(String city, String spaceType) {
         return complexes.findByEnabledTrueAndDeletedAtIsNullOrderByName().stream()
-                .filter(c -> matches(province, c.province) && matches(city, c.city))
+                .filter(c -> matches(city, c.city))
                 .map(this::response)
                 .filter(c -> isAny(spaceType) || c.spaceTypes().stream().anyMatch(spaceType::equalsIgnoreCase))
                 .toList();
@@ -52,24 +44,6 @@ public class VenueService {
 
     private static boolean isAny(String value) { return value == null || value.isBlank() || value.equalsIgnoreCase("Todos"); }
     private static boolean matches(String wanted, String actual) { return isAny(wanted) || wanted.trim().equalsIgnoreCase(actual); }
-
-    public List<ComplexResponse> nearby(double lat, double lng, double radiusMeters) {
-        record Near(Complex complex, double meters) {}
-        return complexes.findByEnabledTrueAndDeletedAtIsNullOrderByName().stream()
-                .filter(c -> c.latitude != null && c.longitude != null)
-                .map(c -> new Near(c, meters(lat, lng, c.latitude, c.longitude)))
-                .filter(n -> n.meters() <= radiusMeters)
-                .sorted(Comparator.comparingDouble(Near::meters))
-                .map(n -> response(n.complex()))
-                .toList();
-    }
-
-    private static double meters(double lat1, double lng1, double lat2, double lng2) {
-        double dLat = Math.toRadians(lat2 - lat1), dLng = Math.toRadians(lng2 - lng1);
-        double a = Math.pow(Math.sin(dLat / 2), 2)
-                + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2)) * Math.pow(Math.sin(dLng / 2), 2);
-        return 6_371_000 * 2 * Math.asin(Math.sqrt(a));
-    }
 
     public ComplexResponse get(UUID id, AuthUser user) {
         Complex c = access.complex(id);
@@ -100,20 +74,13 @@ public class VenueService {
         if (in.schedules() != null) in.schedules().values().forEach(this::validate);
         if (in.name() != null) c.name = in.name();
         if (in.phone() != null) c.phone = in.phone();
-        if (in.email() != null) c.email = in.email();
         if (in.province() != null) c.province = in.province();
         if (in.city() != null) c.city = in.city();
         if (in.neighborhood() != null) c.neighborhood = in.neighborhood();
         if (in.street() != null) c.street = in.street();
         if (in.number() != null) c.number = in.number();
-        if (in.latitude() != null) c.latitude = in.latitude();
-        if (in.longitude() != null) c.longitude = in.longitude();
-        if (in.instagram() != null) c.instagram = in.instagram();
-        if (in.facebook() != null) c.facebook = in.facebook();
-        if (in.twitter() != null) c.twitter = in.twitter();
         if (in.photos() != null) c.photos = in.photos();
         if (in.schedules() != null) c.schedules = in.schedules();
-        if (in.bookingParameters() != null) c.bookingParameters = in.bookingParameters();
     }
 
     private void validate(DaySchedule day) {
@@ -132,17 +99,11 @@ public class VenueService {
         return response(c);
     }
 
-    /** Baja lógica: conserva reservas y valoraciones. */
+    /** Baja lógica: conserva las reservas. */
     public void delete(UUID id, AuthUser user) {
         Complex c = access.managed(user, id);
         c.enabled = false;
         c.deletedAt = LocalDateTime.now(clock);
-    }
-
-    public void requestDeletion(UUID id, String reason, AuthUser user) {
-        Complex c = access.managed(user, id);
-        String from = users.findById(user.id()).orElseThrow().email;
-        mail.send(props.contactTo(), from, "Solicitud de baja: " + c.name, "Complejo " + c.id + "\nPedido por " + from + "\n\n" + reason);
     }
 
     // Espacios
@@ -183,13 +144,13 @@ public class VenueService {
 
     private void apply(Space s, SpaceInput in) {
         if (in.name() != null) s.name = in.name();
-        if (in.description() != null) s.description = in.description();
         if (in.spaceType() != null) s.spaceType = in.spaceType();
         if (in.price() != null) s.price = in.price();
+        if (in.turnMinutes() != null) {
+            if (!Schedules.DURATIONS.contains(in.turnMinutes())) throw ApiException.badRequest("La duración debe ser de 60, 90 o 120 minutos");
+            s.turnMinutes = in.turnMinutes();
+        }
         if (in.status() != null) s.status = in.status();
-        if (in.capacity() != null) s.capacity = in.capacity();
-        if (in.floorType() != null) s.floorType = in.floorType();
-        if (in.infrastructure() != null) s.infrastructure = in.infrastructure();
         if (in.photos() != null) s.photos = in.photos();
     }
 
@@ -199,27 +160,4 @@ public class VenueService {
         s.enabled = false;
     }
 
-    // Clientes del complejo
-
-    public List<ClientResponse> clients(UUID complexId, String phone, AuthUser user) {
-        access.managed(user, complexId);
-        var found = phone == null || phone.isBlank()
-                ? clients.findByComplexIdOrderByFirstName(complexId)
-                : clients.findByComplexIdAndPhone(complexId, phone.trim()).stream().toList();
-        return found.stream().map(ClientResponse::of).toList();
-    }
-
-    public ClientResponse addClient(UUID complexId, ClientInput in, AuthUser user) {
-        Complex complex = access.managed(user, complexId);
-        if (clients.findByComplexIdAndPhone(complexId, in.phone().trim()).isPresent()) {
-            throw ApiException.conflict("Ya hay un cliente con ese teléfono");
-        }
-        ComplexClient c = new ComplexClient();
-        c.complex = complex;
-        c.firstName = in.firstName();
-        c.lastName = in.lastName();
-        c.phone = in.phone().trim();
-        c.email = in.email();
-        return ClientResponse.of(clients.save(c));
-    }
 }

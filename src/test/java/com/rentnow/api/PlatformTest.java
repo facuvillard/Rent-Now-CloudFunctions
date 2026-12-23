@@ -49,11 +49,21 @@ class PlatformTest extends IntegrationTest {
                 INSERT INTO bookings (complex_id, space_id, start_time, end_time, booking_date, duration_hours, current_status) VALUES
                 ('c0000000-0000-0000-0000-000000000009', 'b0000000-0000-0000-0000-000000000009',
                  '2026-01-05 10:00', '2026-01-05 12:00', '2026-01-05', 2, 'EN_HORARIO')""");
+        String[] states = {"CREADA", "CONFIRMADA", "FINALIZADA", "SIN_CONCURRENCIA", "CANCELADA"};
+        for (int i = 0; i < states.length; i++) {
+            legacy.update("""
+                    INSERT INTO bookings (complex_id, space_id, start_time, end_time, booking_date, duration_hours, current_status) VALUES
+                    ('c0000000-0000-0000-0000-000000000009', 'b0000000-0000-0000-0000-000000000009',
+                     ?::timestamp, ?::timestamp, '2026-01-06', 1, ?)""",
+                    "2026-01-06 1" + i + ":00", "2026-01-06 1" + i + ":59", states[i]);
+        }
 
         Flyway.configure().dataSource(source).baselineOnMigrate(true).baselineVersion("1")
                 .locations("classpath:db/migration").load().migrate();
 
-        assertThat(legacy.queryForObject("select current_status || duration_minutes from bookings", String.class)).isEqualTo("EN_CURSO120");
+        assertThat(legacy.queryForList("select current_status || duration_minutes from bookings order by start_time", String.class))
+                .containsExactly("CONFIRMADA120", "CONFIRMADA60", "CONFIRMADA60", "CONFIRMADA60", "CONFIRMADA60", "CANCELADA60");
+        assertThat(legacy.queryForObject("select turn_minutes from spaces", Integer.class)).isEqualTo(60);
         assertThat(legacy.queryForObject("select schedules::jsonb->'MONDAY'->>'from' from complexes", String.class)).isEqualTo("08:00");
         assertThat(legacy.queryForObject("select booking_parameters::jsonb->>'cancellationHours' from complexes", String.class)).isEqualTo("24");
     }

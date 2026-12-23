@@ -1,12 +1,10 @@
 package com.rentnow.api;
 
-import com.rentnow.api.service.GoogleTokenVerifier;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mock.web.MockMultipartFile;
 import java.util.Map;
-import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
@@ -23,16 +21,6 @@ class AccountAndMediaTest extends IntegrationTest {
     private String tokenFromMail() {
         String text = lastMail().getText();
         return text.substring(text.indexOf("token=") + 6).trim();
-    }
-
-    @Test
-    void googleLogin() throws Exception {
-        when(google.verify("good")).thenReturn(Optional.of(new GoogleTokenVerifier.Identity("g@test.com", "Gi", "Test")));
-        when(google.verify("bad")).thenReturn(Optional.empty());
-        var session = call(null, post("/api/auth/google"), Map.of("idToken", "good"), 200);
-        assertThat(session.at("/user/role").asText()).isEqualTo("CLIENT");
-        assertThat(session.at("/user/profileComplete").asBoolean()).isFalse();
-        call(null, post("/api/auth/google"), Map.of("idToken", "bad"), 401);
     }
 
     @Test
@@ -60,21 +48,17 @@ class AccountAndMediaTest extends IntegrationTest {
     }
 
     @Test
-    void contactIsRateLimitedAndRecipientIsFixed() throws Exception {
-        clock.set(NOW.plusDays(30));
-        var body = Map.of("name", "n", "email", "x@test.com", "subject", "s", "message", "m", "to", "victim@test.com");
-        for (int i = 0; i < 5; i++) call(null, post("/api/contact"), body, 202);
-        call(null, post("/api/contact"), body, 429);
-        assertThat(lastMail().getTo()).containsExactly("contacto@rentnow.local");
-        call(owner, post("/api/help"), Map.of("subject", "s", "message", "m"), 202);
-        call(null, post("/api/help"), Map.of("subject", "s", "message", "m"), 401);
+    void passwordRecoveryIsRateLimited() throws Exception {
+        clock.set(NOW.minusDays(30)); // el limitador es compartido: así no afecta a otras pruebas
+        var body = Map.of("email", "nobody@test.com");
+        for (int i = 0; i < 5; i++) call(null, post("/api/auth/password/forgot"), body, 200);
+        call(null, post("/api/auth/password/forgot"), body, 429);
     }
 
     @Test
-    void mailFailureDoesNotUndoTheConfirmation() throws Exception {
+    void mailFailureDoesNotUndoTheBooking() throws Exception {
         doThrow(new org.springframework.mail.MailSendException("caído")).when(mailer).send(any(SimpleMailMessage.class));
         String id = book(TOMORROW.atTime(20, 0));
-        setStatus(owner, id, "CONFIRMADA", 200);
         lastMail();
         assertThat(call(owner, get("/api/bookings/" + id), null, 200).get("status").asText()).isEqualTo("CONFIRMADA");
     }

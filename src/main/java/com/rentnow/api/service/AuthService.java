@@ -25,18 +25,16 @@ public class AuthService {
     private final PasswordResetTokenRepository tokens;
     private final PasswordEncoder encoder;
     private final JwtService jwt;
-    private final GoogleTokenVerifier google;
     private final MailService mail;
     private final AppProperties props;
     private final Clock clock;
 
     AuthService(UserRepository users, PasswordResetTokenRepository tokens, PasswordEncoder encoder, JwtService jwt,
-                GoogleTokenVerifier google, MailService mail, AppProperties props, Clock clock) {
+                MailService mail, AppProperties props, Clock clock) {
         this.users = users;
         this.tokens = tokens;
         this.encoder = encoder;
         this.jwt = jwt;
-        this.google = google;
         this.mail = mail;
         this.props = props;
         this.clock = clock;
@@ -50,14 +48,10 @@ public class AuthService {
         User u = new User();
         u.email = email;
         u.passwordHash = encoder.encode(r.password());
-        u.role = r.role() == null ? "CLIENT" : r.role();
+        u.role = "CLIENT";
         u.firstName = r.firstName();
         u.lastName = r.lastName();
         u.phone = r.phone();
-        u.province = r.province();
-        u.city = r.city();
-        u.address = r.address();
-        u.birthDate = r.birthDate();
         return session(users.save(u));
     }
 
@@ -65,19 +59,6 @@ public class AuthService {
         User u = users.findByEmailIgnoreCase(normalize(r.email()))
                 .filter(x -> x.passwordHash != null && encoder.matches(r.password(), x.passwordHash) && x.enabled)
                 .orElseThrow(() -> ApiException.unauthorized("Email o contraseña incorrectos"));
-        return session(u);
-    }
-
-    public Session google(Google r) {
-        var identity = google.verify(r.idToken()).orElseThrow(() -> ApiException.unauthorized("No se pudo validar la cuenta de Google"));
-        User u = users.findByEmailIgnoreCase(normalize(identity.email())).orElseGet(() -> {
-            User created = new User();
-            created.email = normalize(identity.email());
-            created.firstName = identity.firstName();
-            created.lastName = identity.lastName();
-            return users.save(created);
-        });
-        if (!u.enabled) throw ApiException.unauthorized("La cuenta está deshabilitada");
         return session(u);
     }
 

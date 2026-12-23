@@ -37,11 +37,9 @@ security:
 app:
   zone: America/Argentina/Cordoba
   cors-origins: ${CORS_ORIGINS:}
-  google-client-id: ${GOOGLE_CLIENT_ID:}
   client-url: ${CLIENT_APP_URL:http://localhost:5174}
   admin-url: ${ADMIN_WEB_URL:http://localhost:3000}
   mail-from: ${MAIL_FROM:no-reply@rentnow.local}
-  contact-to: ${CONTACT_TO:contacto@rentnow.local}
   media-dir: ${MEDIA_DIR:./uploads}
   public-url: ${PUBLIC_URL:http://localhost:8080}
 

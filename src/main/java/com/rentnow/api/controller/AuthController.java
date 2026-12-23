@@ -29,8 +29,6 @@ class AuthController {
 
     @PostMapping("/register") AuthDtos.Session register(@Valid @RequestBody AuthDtos.Register body) { return auth.register(body); }
     @PostMapping("/login") AuthDtos.Session login(@Valid @RequestBody AuthDtos.Login body) { return auth.login(body); }
-    @PostMapping("/google") AuthDtos.Session google(@Valid @RequestBody AuthDtos.Google body) { return auth.google(body); }
-
     @PostMapping("/password/forgot")
     OtherDtos.Message forgot(@Valid @RequestBody AuthDtos.Forgot body, HttpServletRequest request) {
         limiter.check("forgot:" + request.getRemoteAddr());
@@ -46,8 +44,4 @@ class AuthController {
 
     @GetMapping("/me") AuthDtos.UserResponse me(@AuthenticationPrincipal AuthUser user) { return users.get(user.id()); }
 
-    @PutMapping("/me")
-    AuthDtos.UserResponse update(@Valid @RequestBody AuthDtos.ProfileUpdate body, @AuthenticationPrincipal AuthUser user) {
-        return users.updateProfile(user.id(), body);
-    }
 }
