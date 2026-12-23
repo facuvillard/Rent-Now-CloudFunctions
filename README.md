@@ -1,6 +1,6 @@
 # Rent Now — API
 
-Java 21, Spring Boot 3.3, PostgreSQL 16. Es la única fuente de datos de Rent-Now-App y Rent-Now-Web.
+Java 21, Spring Boot 3.3, PostgreSQL 16. Es la única fuente de datos de rent-now-client-web y rent-now-admin-web.
 
 ## Levantar en local
 

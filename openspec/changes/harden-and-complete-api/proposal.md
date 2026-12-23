@@ -33,4 +33,4 @@ Ninguna: el repositorio no tenía specs.
 
 ## Impact
 
-Todo `src/main`, esquema de PostgreSQL, Docker y CI. Dependencias nuevas: Flyway, Spring Mail, springdoc-openapi, verificador de tokens de Google, Testcontainers. Los cambios `migrate-client-app-to-api` (Rent-Now-App) y `migrate-admin-web-to-api` (Rent-Now-Web) dependen de este y deben desplegarse junto con él.
+Todo `src/main`, esquema de PostgreSQL, Docker y CI. Dependencias nuevas: Flyway, Spring Mail, springdoc-openapi, verificador de tokens de Google, Testcontainers. Los cambios `migrate-client-app-to-api` (rent-now-client-web) y `migrate-admin-web-to-api` (rent-now-admin-web) dependen de este y deben desplegarse junto con él.
