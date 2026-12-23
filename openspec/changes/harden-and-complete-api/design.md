@@ -22,7 +22,7 @@ API Spring Boot 3.3 / Java 21 sin tests, con `permitAll()`, entidades JPA expues
 - **Fotos:** disco en un volumen de Docker detrás de una interfaz de almacenamiento, para poder pasar a S3. Se sirven como URL públicas.
 - **Mails:** SMTP configurable con plantillas en el servidor, envío asíncrono posterior al commit. Mailpit en desarrollo.
 - **Flyway:** `V1` reproduce el esquema actual con baseline; datos de prueba en una ubicación solo del perfil `dev`.
-- **Contrato:** springdoc; `openapi.json` versionado en la raíz y comparado en CI.
+- **Contrato:** springdoc; `openapi.json` versionado en la raíz y comparado por un test.
 - **Tests:** JUnit y Testcontainers con PostgreSQL real; la restricción de exclusión no existe en H2.
 
 ## Risks / Trade-offs

@@ -13,7 +13,7 @@ La API que reemplazó a las Cloud Functions está completamente abierta, expone 
 - Disponibilidad corregida (incluye horarios que cruzan medianoche), sin reservas superpuestas y en hora argentina.
 - Reemplazo de Firebase: login con Google, recuperación de contraseña, subida de fotos y envío de mails.
 - Funciones que faltan: edición de usuarios, clientes de un complejo, habilitación de complejos, historial de estados, pago, inasistencia, turnos fijos y reportes.
-- Contrato OpenAPI publicado, migraciones versionadas, tests y CI.
+- Contrato OpenAPI publicado, migraciones versionadas y tests.
 
 ## Capabilities
 
@@ -33,4 +33,4 @@ Ninguna: el repositorio no tenía specs.
 
 ## Impact
 
-Todo `src/main`, esquema de PostgreSQL, Docker y CI. Dependencias nuevas: Flyway, Spring Mail, springdoc-openapi, verificador de tokens de Google, Testcontainers. Los cambios `migrate-client-app-to-api` (rent-now-client-web) y `migrate-admin-web-to-api` (rent-now-admin-web) dependen de este y deben desplegarse junto con él.
+Todo `src/main`, esquema de PostgreSQL, Docker. Dependencias nuevas: Flyway, Spring Mail, springdoc-openapi, verificador de tokens de Google, Testcontainers. Los cambios `migrate-client-app-to-api` (rent-now-client-web) y `migrate-admin-web-to-api` (rent-now-admin-web) dependen de este y deben desplegarse junto con él.

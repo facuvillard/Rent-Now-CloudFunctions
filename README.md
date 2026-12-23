@@ -29,7 +29,7 @@ mvn test
 mvn test -Dopenapi.update=true
 ```
 
-CI falla si el archivo quedó desactualizado. Con la API corriendo también está en `/v3/api-docs`.
+`mvn test` falla si el archivo quedó desactualizado. Con la API corriendo también está en `/v3/api-docs`.
 
 ## Reglas principales
 

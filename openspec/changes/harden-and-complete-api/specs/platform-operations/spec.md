@@ -10,7 +10,7 @@ El sistema SHALL publicar un documento OpenAPI de todos los endpoints y sus mode
 
 #### Scenario: Contrato publicado
 - **WHEN** cambia un endpoint sin actualizar el contrato versionado
-- **THEN** la verificación de CI falla
+- **THEN** los tests fallan
 
 ### Requirement: Validación y errores
 Las entradas inválidas SHALL responder con códigos 4xx y un formato de error único, sin detalles internos.

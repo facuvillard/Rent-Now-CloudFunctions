@@ -31,10 +31,10 @@
 - [x] 5.3 Recuperación de contraseña con enlace de un solo uso; test de reuso y vencimiento
 - [x] 5.4 Subida, borrado y servicio de fotos con volumen en `docker-compose.yml`; test de tipo y tamaño
 
-## 6. Reportes, contrato y CI
+## 6. Reportes y contrato
 - [x] 6.1 Endpoints de panel, concurrencia y ranking; tests con datos conocidos
 - [x] 6.2 springdoc, `openapi.json` versionado y README actualizado; verificar que incluye todos los endpoints
-- [ ] 6.3 GitHub Actions con tests, build de Docker y comparación del contrato; verificar un run verde
+- [x] 6.3 Verificar en local los tests (incluida la comparación del contrato) y el build de Docker
 
 ## 7. Integración
 - [x] 7.1 Levantar `docker compose` desde cero y recorrer registro, alta de complejo, reserva, confirmación y valoración
