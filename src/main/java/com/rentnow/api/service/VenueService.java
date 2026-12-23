@@ -72,6 +72,9 @@ public class VenueService {
 
     private void apply(Complex c, ComplexInput in) {
         if (in.schedules() != null) in.schedules().values().forEach(this::validate);
+        if ((in.latitude() == null) != (in.longitude() == null)) {
+            throw ApiException.badRequest("latitude y longitude van juntas");
+        }
         if (in.name() != null) c.name = in.name();
         if (in.phone() != null) c.phone = in.phone();
         if (in.province() != null) c.province = in.province();
@@ -81,6 +84,10 @@ public class VenueService {
         if (in.number() != null) c.number = in.number();
         if (in.photos() != null) c.photos = in.photos();
         if (in.schedules() != null) c.schedules = in.schedules();
+        if (in.latitude() != null) {
+            c.latitude = in.latitude();
+            c.longitude = in.longitude();
+        }
     }
 
     private void validate(DaySchedule day) {

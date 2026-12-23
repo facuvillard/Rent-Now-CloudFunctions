@@ -22,6 +22,19 @@ class CatalogTest extends IntegrationTest {
     }
 
     @Test
+    void location() throws Exception {
+        String url = "/api/complexes/" + complexId;
+        call(owner, patch(url), Map.of("latitude", -31.37, "longitude", -64.23), 200);
+        call(owner, patch(url), Map.of("phone", "3514440000"), 200);
+        call(owner, patch(url), Map.of("latitude", -30.0), 400);
+        call(owner, patch(url), Map.of("latitude", 91, "longitude", 0), 400);
+        call(owner, patch(url), Map.of("latitude", 0, "longitude", -181), 400);
+        var saved = call(null, get(url), null, 200);
+        assertThat(saved.get("latitude").asDouble()).isEqualTo(-31.37);
+        assertThat(saved.get("longitude").asDouble()).isEqualTo(-64.23);
+    }
+
+    @Test
     void searchByCityAndSport() throws Exception {
         assertThat(call(null, get("/api/complexes?city=córdoba&spaceType=Fútbol 5"), null, 200)).hasSize(1);
         assertThat(call(null, get("/api/complexes?spaceType=Tenis"), null, 200)).isEmpty();
