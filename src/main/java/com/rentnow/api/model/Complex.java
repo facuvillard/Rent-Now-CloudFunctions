@@ -14,6 +14,8 @@ public class Complex {
     public String neighborhood;
     public String street;
     public String number;
+    public Double latitude;
+    public Double longitude;
     @Convert(converter = JsonConverters.Strings.class) @Column(columnDefinition = "TEXT") public List<String> photos;
     @Convert(converter = JsonConverters.Schedules.class) @Column(columnDefinition = "TEXT") public Map<DayOfWeek, DaySchedule> schedules;
     @Column(name = "is_enabled") public boolean enabled = true;
